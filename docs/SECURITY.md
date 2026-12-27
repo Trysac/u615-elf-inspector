@@ -2,7 +2,7 @@
 
 ## Threat model
 
-`trysac-elf-inspector` is a pure library without I/O. The main risks are:
+`elf-inspector` is a pure library without I/O. The main risks are:
 
 - **Supply chain**: a compromised dependency or CI action. Mitigation: standard library only,
   `Cargo.lock` with crates.io checksums and `--locked` builds, `cargo-audit` (RustSec) and

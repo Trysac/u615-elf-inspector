@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added the `elf-inspector` crate: parse ELF files and report hardening (RELRO, PIE, NX, canary, RPATH/RUNPATH) with a strict policy and a CLI.
 - Initial project structure from the factory utility template.

@@ -1,46 +1,61 @@
 # elf-inspector
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u615-elf-inspector/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u615-elf-inspector/actions/workflows/ci.yml)
+A safe Rust utility to inspect ELF files and report their security hardening.
 
-Lists sections, segments and symbols of ELF files and reports RELRO, PIE, NX, stack canary and RPATH hardening from safe Rust
+`elf-inspector` lists sections, segments, symbols and dynamic entries of ELF files
+and computes hardening features: RELRO, PIE, NX, stack canary, RPATH and RUNPATH.
+It is written entirely in safe Rust and never invokes external tools.
 
-## Problem
+All fixtures used in tests are synthetic; no compiled system binary is included
+in the repository. An optional test marked `#[ignore]` reads `/bin/ls` on Linux
+and verifies parsing does not panic. The project is open-source, MIT licensed.
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
-
-## Install
-
-```sh
-cargo add trysac-elf-inspector --git https://github.com/Trysac/u615-elf-inspector
-```
-
-Requires Rust 1.88 or newer. No dependencies outside the standard library.
-
-## Usage
+## Example
 
 ```rust
-use elf_inspector::{Error, normalize};
+use elf_inspector::{Elf, Policy};
 
-// normalize trims surrounding whitespace and lower-cases the text.
-assert_eq!(normalize("  Hello World ").as_deref(), Ok("hello world"));
-
-// Blank input is rejected explicitly instead of returning an empty string.
-assert_eq!(elf_inspector::normalize("   "), Err(Error::Blank));
+let data = std::fs::read("binary").unwrap();
+let elf = Elf::parse(&data).unwrap();
+let hardening = elf.hardening();
+let findings = Policy::strict().check(&hardening);
+for finding in findings {
+    println!("{}: {}", finding.code, finding.message);
+}
 ```
 
-## Documentation
+## Installation
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+Add this to your `Cargo.toml`:
+
+```toml
+[dependencies]
+trysac-elf-inspector = { git = "https://github.com/Trysac/u615-elf-inspector" }
+```
+
+The package is `trysac-elf-inspector` and the library is imported as `elf_inspector`. The package is not published yet; install from the repository.
+
+## Command-line usage
+
+```
+trysac-elf-inspector <file> --format text|json --strict
+```
+
+Exit codes: `0` no findings, `1` findings present, `2` file cannot be read or parsed.
 
 ## How to verify
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+Run the test suite:
 
-## License
+```
+cargo test
+```
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+Run the quality gates:
+
+```
+cargo run --locked --manifest-path scripts/check/Cargo.toml
+```
+
+This will format-check, lint, run tests with coverage (threshold 80%), and
+perform static analysis.
