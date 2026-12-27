@@ -5,7 +5,7 @@ use proptest::prelude::*;
 mod support;
 
 use elf_inspector::{Elf, ElfError, Finding, Nx, Pie, Policy, Relro};
-use support::ElfWriter;
+use support::{ElfWriter, ProgramHeaderSpec};
 
 #[test]
 fn parse_accepts_32_and_64_and_rejects_bad_magic() {
@@ -26,7 +26,15 @@ fn parse_accepts_32_bit_big_endian() {
         .big_endian()
         .header_type(3) // ET_DYN
         .section(".rodata", b"data")
-        .program_header(0x6474_e551, 0x6, 0x40, 0x1000, 0x1000, 8, 16)
+        .program_header(ProgramHeaderSpec {
+            segment_type: 0x6474_e551,
+            segment_flags: 0x6,
+            file_offset: 0x40,
+            virtual_address: 0x1000,
+            physical_address: 0x1000,
+            file_size: 8,
+            mem_size: 16,
+        })
         .dynamic_entry(29, 0) // DT_RUNPATH
         .dynamic_strtab(b"/opt/be32\0")
         .symbol("__stack_chk_fail", 0x2000, 12, 0x11, 0x0, 1);
@@ -70,15 +78,15 @@ fn parse_accepts_64_bit_big_endian() {
         .big_endian()
         .header_type(3) // ET_DYN
         .section(".text", b"code")
-        .program_header(
-            0x6474_e551,
-            0x6,
-            0x1_0000_0001,
-            0x7fff_0000_1000,
-            0x7fff_0000_2000,
-            0x1234,
-            0x5678,
-        )
+        .program_header(ProgramHeaderSpec {
+            segment_type: 0x6474_e551,
+            segment_flags: 0x6,
+            file_offset: 0x1_0000_0001,
+            virtual_address: 0x7fff_0000_1000,
+            physical_address: 0x7fff_0000_2000,
+            file_size: 0x1234,
+            mem_size: 0x5678,
+        })
         .dynamic_entry(15, 0) // DT_RPATH
         .dynamic_strtab(b"/opt/be64\0")
         .symbol("__stack_chk_fail", 0x1_0000_0002, 0x40, 0x12, 0x1, 2);
@@ -196,14 +204,30 @@ fn out_of_bounds_error_reports_what_and_offset() {
 fn hardening_relro_full_partial_none() {
     // Full RELRO: GNU_RELRO + BIND_NOW.
     let writer = ElfWriter::new64()
-        .program_header(0x6474_e552, 0, 0, 0, 0, 0, 0) // PT_GNU_RELRO
+        .program_header(ProgramHeaderSpec {
+            segment_type: 0x6474_e552,
+            segment_flags: 0,
+            file_offset: 0,
+            virtual_address: 0,
+            physical_address: 0,
+            file_size: 0,
+            mem_size: 0,
+        }) // PT_GNU_RELRO
         .dynamic_entry(24, 1); // DT_BIND_NOW != 0
     let data = writer.build();
     let elf = Elf::parse(&data).unwrap();
     assert_eq!(elf.hardening().relro, Relro::Full);
 
     // Partial: GNU_RELRO only.
-    let writer = ElfWriter::new64().program_header(0x6474_e552, 0, 0, 0, 0, 0, 0);
+    let writer = ElfWriter::new64().program_header(ProgramHeaderSpec {
+        segment_type: 0x6474_e552,
+        segment_flags: 0,
+        file_offset: 0,
+        virtual_address: 0,
+        physical_address: 0,
+        file_size: 0,
+        mem_size: 0,
+    });
     let data = writer.build();
     let elf = Elf::parse(&data).unwrap();
     assert_eq!(elf.hardening().relro, Relro::Partial);
@@ -243,7 +267,15 @@ fn hardening_pie_uses_pt_interp_fallback() {
     // ET_DYN with PT_INTERP and no DF_1_PIE is a PIE.
     let writer = ElfWriter::new64()
         .header_type(3)
-        .program_header(3, 0, 0, 0, 0, 0, 0); // PT_INTERP
+        .program_header(ProgramHeaderSpec {
+            segment_type: 3,
+            segment_flags: 0,
+            file_offset: 0,
+            virtual_address: 0,
+            physical_address: 0,
+            file_size: 0,
+            mem_size: 0,
+        }); // PT_INTERP
     let data = writer.build();
     let elf = Elf::parse(&data).unwrap();
     assert_eq!(elf.hardening().pie, Pie::Yes, "PT_INTERP fallback");
@@ -252,13 +284,29 @@ fn hardening_pie_uses_pt_interp_fallback() {
 #[test]
 fn hardening_nx_enabled_disabled_missing() {
     // Enabled: PT_GNU_STACK without PF_X.
-    let writer = ElfWriter::new64().program_header(0x6474_e551, 0x6, 0, 0, 0, 0, 0); // flags=6 (RW)
+    let writer = ElfWriter::new64().program_header(ProgramHeaderSpec {
+        segment_type: 0x6474_e551,
+        segment_flags: 0x6,
+        file_offset: 0,
+        virtual_address: 0,
+        physical_address: 0,
+        file_size: 0,
+        mem_size: 0,
+    }); // flags=6 (RW)
     let data = writer.build();
     let elf = Elf::parse(&data).unwrap();
     assert_eq!(elf.hardening().nx, Nx::Enabled);
 
     // Disabled: PT_GNU_STACK with PF_X.
-    let writer = ElfWriter::new64().program_header(0x6474_e551, 0x7, 0, 0, 0, 0, 0); // flags=7 (RWX)
+    let writer = ElfWriter::new64().program_header(ProgramHeaderSpec {
+        segment_type: 0x6474_e551,
+        segment_flags: 0x7,
+        file_offset: 0,
+        virtual_address: 0,
+        physical_address: 0,
+        file_size: 0,
+        mem_size: 0,
+    }); // flags=7 (RWX)
     let data = writer.build();
     let elf = Elf::parse(&data).unwrap();
     assert_eq!(elf.hardening().nx, Nx::Disabled);
