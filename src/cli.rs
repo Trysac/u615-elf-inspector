@@ -134,7 +134,8 @@ fn parse_args(args: Vec<String>) -> Result<CliOptions, String> {
             }
             "--help" | "-h" => {
                 return Err(
-                    "usage: elf-inspector <file> [--format text|json] [--strict]".to_string(),
+                    "usage: trysac-elf-inspector <file> [--format text|json] [--strict]"
+                        .to_string(),
                 );
             }
             _ => {

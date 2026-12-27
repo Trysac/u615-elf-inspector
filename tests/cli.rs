@@ -25,7 +25,7 @@ fn elf_writer_builder_methods_produce_parseable_files() {
     assert_eq!(writer.class(), ElfClass::SixtyFour);
 }
 
-// The program `elf-inspector <file> --format text|json --strict` exits 0
+// The program `trysac-elf-inspector <file> --format text|json --strict` exits 0
 // without findings, 1 with findings and 2 for a file it cannot read.
 #[test]
 fn cli_exit_codes_text_and_json() {
@@ -79,4 +79,17 @@ fn cli_exit_codes_text_and_json() {
 
     // Clean up.
     std::fs::remove_file(&file_path).ok();
+}
+
+// The usage text names the installed binary, not the library crate.
+#[test]
+fn cli_help_names_installed_binary() {
+    let exe = env!("CARGO_BIN_EXE_trysac-elf-inspector");
+    let output = Command::new(exe).arg("--help").output().unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(text.contains("usage: trysac-elf-inspector <file>"));
 }
