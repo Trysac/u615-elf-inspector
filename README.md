@@ -30,15 +30,15 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-elf-inspector = { path = "." }
+trysac-elf-inspector = { git = "https://github.com/Trysac/u615-elf-inspector" }
 ```
 
-The package is not published yet; install from the repository.
+The package is `trysac-elf-inspector` and the library is imported as `elf_inspector`. The package is not published yet; install from the repository.
 
 ## Command-line usage
 
 ```
-elf-inspector <file> --format text|json --strict
+trysac-elf-inspector <file> --format text|json --strict
 ```
 
 Exit codes: `0` no findings, `1` findings present, `2` file cannot be read or parsed.
