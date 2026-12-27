@@ -5,7 +5,7 @@ mod support;
 use std::process::Command;
 
 use elf_inspector::Elf;
-use support::{ElfClass, ElfWriter};
+use support::{ElfClass, ElfWriter, ProgramHeaderSpec};
 
 #[test]
 fn elf_writer_builder_methods_produce_parseable_files() {
@@ -13,7 +13,15 @@ fn elf_writer_builder_methods_produce_parseable_files() {
         .big_endian()
         .header_type(3)
         .section(".text", b"code")
-        .program_header(1, 5, 0, 0, 0, 4, 4)
+        .program_header(ProgramHeaderSpec {
+            segment_type: 1,
+            segment_flags: 5,
+            file_offset: 0,
+            virtual_address: 0,
+            physical_address: 0,
+            file_size: 4,
+            mem_size: 4,
+        })
         .dynamic_entry(1, 0)
         .dynamic_strtab(b"\0")
         .symbol("main", 0, 0, 0, 0, 1);

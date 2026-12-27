@@ -30,14 +30,22 @@ pub struct ElfWriter {
     symbols: Vec<SymbolSpec>,
 }
 
-struct ProgramHeaderSpec {
-    segment_type: u32,
-    segment_flags: u32,
-    file_offset: u64,
-    virtual_address: u64,
-    physical_address: u64,
-    file_size: u64,
-    mem_size: u64,
+/// Fields of one program header entry for [`ElfWriter::program_header`].
+pub struct ProgramHeaderSpec {
+    /// `p_type`.
+    pub segment_type: u32,
+    /// `p_flags`.
+    pub segment_flags: u32,
+    /// `p_offset`.
+    pub file_offset: u64,
+    /// `p_vaddr`.
+    pub virtual_address: u64,
+    /// `p_paddr`.
+    pub physical_address: u64,
+    /// `p_filesz`.
+    pub file_size: u64,
+    /// `p_memsz`.
+    pub mem_size: u64,
 }
 
 struct SymbolSpec {
@@ -133,26 +141,8 @@ impl ElfWriter {
 
     /// Add a program header entry.
     #[must_use]
-    #[allow(clippy::too_many_arguments)]
-    pub fn program_header(
-        mut self,
-        segment_type: u32,
-        segment_flags: u32,
-        file_offset: u64,
-        virtual_address: u64,
-        physical_address: u64,
-        file_size: u64,
-        mem_size: u64,
-    ) -> Self {
-        self.program_headers.push(ProgramHeaderSpec {
-            segment_type,
-            segment_flags,
-            file_offset,
-            virtual_address,
-            physical_address,
-            file_size,
-            mem_size,
-        });
+    pub fn program_header(mut self, spec: ProgramHeaderSpec) -> Self {
+        self.program_headers.push(spec);
         self
     }
 
@@ -172,7 +162,6 @@ impl ElfWriter {
 
     /// Add a symbol.
     #[must_use]
-    #[allow(clippy::too_many_arguments)]
     pub fn symbol(
         mut self,
         name: &str,
